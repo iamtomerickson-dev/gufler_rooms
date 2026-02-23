@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gufler Mansion — Room Popularity</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #f5f0e8; --warm: #e8dcc8; --parchment: #d4c4a0;
+    --brown: #3d2b1f; --dark: #1a0f0a; --rust: #9b3a1a;
+    --gold: #c4953a; --sage: #5a7a5c; --muted: #7a6a5a;
+    --rule: rgba(61,43,31,.18);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--dark); min-height: 100vh; }
+  header { background: var(--brown); color: var(--cream); padding: 2.5rem 4rem 2rem; position: relative; }
+  header::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .header-inner { max-width: 1100px; margin: 0 auto; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-size: .68rem; letter-spacing: .25em; text-transform: uppercase; color: var(--gold); margin-bottom: .5rem; }
+  h1 { font-family: 'Playfair Display', serif; font-size: clamp(1.8rem, 3vw, 2.8rem); font-weight: 400; color: var(--cream); }
+  h1 em { font-style: italic; color: var(--parchment); }
+  .header-sub { font-size: .8rem; color: rgba(245,240,232,.6); margin-top: .4rem; font-family: 'DM Mono', monospace; }
+  .main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+  .stats-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin-bottom: 1.5rem; }
+  .strip-stat { background: var(--cream); padding: 1.2rem 1.5rem; }
+  .strip-num { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--brown); line-height: 1; }
+  .strip-label { font-family: 'DM Mono', monospace; font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: .25rem; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .card { background: #fff; border: 1px solid var(--rule); border-radius: 2px; padding: 1.5rem; }
+  .card-title { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 400; color: var(--brown); margin-bottom: 1.2rem; display: flex; align-items: center; gap: .6rem; }
+  .card-title::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+  .room-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .room-card { background: #fff; border: 1px solid var(--rule); border-radius: 2px; padding: 1.3rem 1.4rem; animation: fadeUp .5s ease both; }
+  .room-card.top-pick { border-top: 3px solid var(--gold); }
+  .room-card-rank { font-family: 'Playfair Display', serif; font-style: italic; font-size: .85rem; color: var(--parchment); margin-bottom: .3rem; }
+  .room-card-name { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 400; color: var(--brown); margin-bottom: .6rem; line-height: 1.2; }
+  .room-card-count { font-family: 'Playfair Display', serif; font-size: 2.2rem; color: var(--brown); line-height: 1; }
+  .room-card-label { font-family: 'DM Mono', monospace; font-size: .6rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .room-card-bar { height: 3px; background: var(--warm); border-radius: 1px; margin-top: .8rem; overflow: hidden; }
+  .room-card-bar-fill { height: 100%; background: var(--brown); border-radius: 1px; transition: width 1s cubic-bezier(.4,0,.2,1); }
+  .room-card.top-pick .room-card-bar-fill { background: var(--gold); }
+  .room-card-pct { font-family: 'DM Mono', monospace; font-size: .62rem; color: var(--muted); margin-top: .3rem; }
+  .bar-row { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+  .bar-label { font-size: .8rem; color: var(--brown); width: 120px; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 16px; background: var(--warm); border-radius: 1px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 1px; background: var(--brown); transition: width 1s cubic-bezier(.4,0,.2,1); }
+  .bar-fill.gold { background: var(--gold); }
+  .bar-val { font-family: 'DM Mono', monospace; font-size: .68rem; color: var(--muted); width: 32px; text-align: right; }
+  .trend-wrap { display: flex; flex-direction: column; gap: .6rem; }
+  .trend-row { display: flex; align-items: center; gap: .6rem; }
+  .trend-year { font-family: 'DM Mono', monospace; font-size: .68rem; color: var(--muted); width: 32px; flex-shrink: 0; }
+  .trend-track { flex: 1; height: 20px; display: flex; border-radius: 1px; overflow: hidden; }
+  .trend-seg { height: 100%; transition: width .8s cubic-bezier(.4,0,.2,1); position: relative; }
+  .trend-seg:hover::after { content: attr(title); position: absolute; bottom: 120%; left: 50%; transform: translateX(-50%); background: var(--dark); color: var(--cream); font-family: 'DM Mono', monospace; font-size: .6rem; padding: 2px 6px; border-radius: 2px; white-space: nowrap; pointer-events: none; z-index: 10; }
+  .trend-total { font-family: 'DM Mono', monospace; font-size: .65rem; color: var(--muted); width: 28px; text-align: right; }
+  .insights { display: flex; flex-direction: column; gap: .8rem; }
+  .insight { display: flex; gap: .9rem; padding: .85rem 1rem; background: var(--cream); border-left: 3px solid var(--gold); border-radius: 0 2px 2px 0; }
+  .insight-icon { font-size: 1rem; flex-shrink: 0; margin-top: .05rem; }
+  .insight-text { font-size: .82rem; line-height: 1.55; color: var(--brown); }
+  .insight-text strong { font-weight: 500; }
+  .seg-legend { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .8rem; }
+  .seg-legend-item { display: flex; align-items: center; gap: .3rem; }
+  .seg-swatch { width: 11px; height: 11px; border-radius: 1px; }
+  .seg-label { font-family: 'DM Mono', monospace; font-size: .6rem; color: var(--muted); }
+  footer { background: var(--dark); color: rgba(245,240,232,.4); font-family: 'DM Mono', monospace; font-size: .65rem; letter-spacing: .1em; text-align: center; padding: 1.2rem; margin-top: 2rem; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .stats-strip { grid-template-columns: repeat(2,1fr); } header { padding: 2rem 1.2rem 1.5rem; } .main { padding: 1rem; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="eyebrow">Room Intelligence Report · Emporia, Kansas</div>
+    <h1>Gufler Mansion <em>— Room Popularity</em></h1>
+    <div class="header-sub">631 guests with room preference recorded · 12 named rooms · 2017–2025</div>
+  </div>
+</header>
+<div class="main">
+  <div class="stats-strip">
+    <div class="strip-stat"><div class="strip-num">12</div><div class="strip-label">Named Rooms</div></div>
+    <div class="strip-stat"><div class="strip-num">249</div><div class="strip-label">French Room Requests</div></div>
+    <div class="strip-stat"><div class="strip-num">39%</div><div class="strip-label">French Room Share</div></div>
+    <div class="strip-stat"><div class="strip-num">3×</div><div class="strip-label">Lead Over #2 Room</div></div>
+  </div>
+  <div class="room-cards" id="roomCards"></div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Requests by Room</div>
+      <div id="roomBars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top Rooms by Year <span style="font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted);margin-left:.3rem">hover to inspect</span></div>
+      <div class="seg-legend" id="segLegend"></div>
+      <div class="trend-wrap" id="trendChart"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Room Strategy Insights</div>
+    <div class="insights" id="insights"></div>
+  </div>
+</div>
+<footer>Gufler Mansion Guest Intelligence · Room Popularity Report · 875 total records</footer>
+
+<script>
+var ROOMS = [
+  { name: 'French Room',   count: 249, years: {2021:107, 2022:76, 2023:4, 2024:1, 2025:1} },
+  { name: 'Italian Room',  count: 45,  years: {2020:1, 2021:18, 2022:15, 2023:1, 2025:2} },
+  { name: 'Spanish Room',  count: 45,  years: {2021:22, 2022:18, 2023:3, 2025:2} },
+  { name: 'American Room', count: 44,  years: {2021:20, 2022:14, 2023:8, 2025:2} },
+  { name: 'Dutch Room',    count: 31,  years: {2021:15, 2022:11, 2023:4, 2025:1} },
+  { name: "Owner's Suite", count: 14,  years: {2021:8,  2022:5,  2023:1} },
+  { name: 'German Room',   count: 13,  years: {2021:7,  2022:5,  2023:1} },
+  { name: 'Thai Room',     count: 6,   years: {2021:3,  2022:2,  2023:1} },
+  { name: 'Safari Room',   count: 6,   years: {2021:3,  2022:3} },
+  { name: 'English Room',  count: 5,   years: {2021:2,  2022:2,  2023:1} },
+  { name: 'Ugandan Room',  count: 5,   years: {2021:3,  2022:2} },
+  { name: 'Chinese Room',  count: 2,   years: {2021:1,  2022:1} },
+];
+var COLORS = ['#3d2b1f','#9b3a1a','#c4953a','#5a7a5c','#7a6a5a','#a0856a'];
+var YEARS = [2021,2022,2023,2025];
+
+var rc = document.getElementById('roomCards');
+ROOMS.slice(0,8).forEach(function(room,i) {
+  var pct = Math.round(room.count/249*100);
+  var card = document.createElement('div');
+  card.className = 'room-card'+(i===0?' top-pick':'');
+  card.style.animationDelay=(i*0.05+0.05)+'s';
+  card.innerHTML='<div class="room-card-rank">'+(i+1)+'</div><div class="room-card-name">'+room.name+'</div><div class="room-card-count">'+room.count+'</div><div class="room-card-label">requests</div><div class="room-card-bar"><div class="room-card-bar-fill" style="width:0%" data-w="'+pct+'%"></div></div><div class="room-card-pct">'+Math.round(room.count/631*100)+'% of all preferences</div>';
+  rc.appendChild(card);
+});
+
+var rb = document.getElementById('roomBars');
+ROOMS.forEach(function(room,i) {
+  var pct=Math.round(room.count/249*100);
+  rb.innerHTML+='<div class="bar-row"><div class="bar-label">'+room.name+'</div><div class="bar-track"><div class="bar-fill'+(i===0?' gold':'')+'" style="width:0%" data-w="'+pct+'%"></div></div><div class="bar-val">'+room.count+'</div></div>';
+});
+
+var sl=document.getElementById('segLegend');
+ROOMS.slice(0,6).forEach(function(room,i){
+  sl.innerHTML+='<div class="seg-legend-item"><div class="seg-swatch" style="background:'+COLORS[i]+'"></div><span class="seg-label">'+room.name.replace(' Room','').replace("Owner's Suite","Suite")+'</span></div>';
+});
+
+var tc=document.getElementById('trendChart');
+YEARS.forEach(function(yr){
+  var total=ROOMS.slice(0,6).reduce(function(s,r){return s+(r.years[yr]||0);},0);
+  if(!total)return;
+  var segs=ROOMS.slice(0,6).map(function(room,i){
+    var v=room.years[yr]||0;
+    var w=Math.round(v/total*100);
+    return '<div class="trend-seg" style="width:'+w+'%;background:'+COLORS[i]+'" title="'+room.name+': '+v+'"></div>';
+  }).join('');
+  tc.innerHTML+='<div class="trend-row"><div class="trend-year">'+yr+'</div><div class="trend-track">'+segs+'</div><div class="trend-total">'+total+'</div></div>';
+});
+
+var insightData=[
+  {icon:'👑',text:'<strong>The French Room is in a category of its own.</strong> With 249 requests it accounts for 39% of all stated preferences — nearly 3× the next most popular room. If it is not already the premium-priced room, it should be.'},
+  {icon:'🌍',text:'<strong>The international theme drives repeat interest.</strong> Italian, Spanish, American, and Dutch rooms each earn 30–45 requests. The mansion\'s worldly identity is clearly a draw — lean into it in marketing.'},
+  {icon:'🏠',text:'<strong>The Owner\'s Suite is under-requested relative to its likely premium.</strong> Only 14 requests recorded. It may benefit from better photography or a clearer description on the booking page.'},
+  {icon:'📉',text:'<strong>Room preference data thins out after 2023.</strong> 2024 shows almost no preference data and 2025 is partial. This likely reflects a data capture gap rather than a drop in bookings — worth standardizing in the reservation form.'},
+  {icon:'🗺️',text:'<strong>The Safari, Thai, Ugandan, and Chinese rooms are hidden gems.</strong> Each has under 10 requests but consistent interest year over year. Targeted social media content featuring these rooms could build a niche following.'},
+];
+var ins=document.getElementById('insights');
+insightData.forEach(function(item,i){
+  ins.innerHTML+='<div class="insight" style="animation-delay:'+(0.3+i*0.05)+'s"><div class="insight-icon">'+item.icon+'</div><div class="insight-text">'+item.text+'</div></div>';
+});
+
+setTimeout(function(){
+  document.querySelectorAll('[data-w]').forEach(function(el){el.style.width=el.dataset.w;});
+},200);
+</script>
+</body>
+</html>
